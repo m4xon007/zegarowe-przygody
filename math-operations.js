@@ -47,7 +47,47 @@ const JOKES=[
 '🐝 Pszczoła ogłasza: „To było miodzio!”',
 '🦖 T-rex ma krótkie łapki, ale wielkie osiągnięcia!',
 '🍉 Arbuz próbował policzyć pestki. Zasnął.',
-'🐈 Kot stanął na klawiaturze i napisał: MIAU!'
+'🐈 Kot stanął na klawiaturze i napisał: MIAU!',
+'🐊 Krokodyl chciał zjeść przecinek, ale był za ostry!',
+'🦕 Dino Dyzio zgubił linijkę. Była większa od niego!',
+'🐘 Słoń liczy na trąbie. To jego ulubiony kalkulator!',
+'🐰 Królik Kiki ogłasza: marchewkowa matematyka rządzi!',
+'🦀 Krab zaczął liczyć od prawej. Zaskoczył wszystkich!',
+'🐼 Panda wyłączyła budzik. Matematyka i tak ją znalazła!',
+'🍌 Banan wygrał konkurs na najkrzywszą linijkę!',
+'🐢 Żółw ma turbo plecak. Nadal nie chce się spieszyć!',
+'🦄 Jednorożec sprawdził wynik magicznym kopytkiem!',
+'🐈 Kot policzył dziewięć żyć i zażądał dziesiątego!',
+'🐧 Pingwin założył okulary, żeby lepiej widzieć nawiasy!',
+'🦉 Sowa otrzymała doktorat z mądrego kiwania głową!',
+'🐒 Małpka znalazła znak mnożenia pod bananem!',
+'🦩 Flaming tańczy walca z wielkim nawiasem!',
+'🪼 Meduza doliczyła się stu macek. Nikt jej nie wierzy!',
+'🥨 Precel jest podejrzanie podobny do znaku nieskończoności!',
+'🐸 Żaba ogłosiła skok o trzy nawiasy w przyszłość!',
+'🐲 Smoczek kichnął brokatem prosto w tabliczkę mnożenia!',
+'🐿️ Wiewiórka schowała plusy na zimę!',
+'🦎 Jaszczurka położyła ogon na znaku równości!',
+'🥞 Naleśnik zawinął się w nawias i tak już został!',
+'🐙 Ośmiornica ma cztery pary skarpet i ani jednej butów!',
+'🦦 Wydra wyliczyła, ile razy można zrobić plusk!',
+'🦅 Orzeł z góry widzi wszystkie błędne minusy!',
+'🍦 Lód stopił się z emocji przy dobrym wyniku!',
+'🐝 Pszczółka przekonuje, że dwa razy dwa to miodzio!',
+'🎈 Balon urósł o pięć centymetrów z dumy!',
+'🐊 Krokodyl po raz pierwszy sam uporządkował działania!',
+'🦖 T-rex nauczył się liczyć na palcach. Ma ich niewiele!',
+'🧙 Magik schował błędny wynik do kapelusza!',
+'🚂 Pociąg zabrał nawiasy na wycieczkę!',
+'🐳 Wieloryb zaklaskał płetwami aż zadudniło morze!',
+'🥝 Kiwi policzyło pestki i ogłosiło remanent!',
+'🪁 Latawiec wzniósł wynik wysoko pod chmury!',
+'🐻 Niedźwiedź obudził się z zimowego snu dla tej odpowiedzi!',
+'🍍 Ananas w koronie został królem dzielenia!',
+'🐹 Chomik zakręcił kołowrotkiem matematyki!',
+'🧤 Rękawiczka zgubiła parę i teraz szuka drugiej!',
+'🐞 Biedronka prosi o dodatkową kropkę do kolekcji!',
+'🧁 Babeczka świętuje: zero pomyłek i sto posypek!'
 ];
 const ITEMS=[
 ['🧭','Kompas Odkrywcy'],['🎒','Plecak Nieustraszonych'],['🪄','Różdżka Liczb'],['🛡️','Tarcza Nawiasów'],
@@ -174,7 +214,15 @@ function plan(w,s,player,now=Date.now()){
  for(const q of mandatory){questions.push(q);seen.add(q.prompt);}
  let attempts=0;
  while(questions.length<count&&attempts++<2000){
-   const q=question(w,s,d,types[rnd(types.length)]);
+   // Część pytań wraca do dawnych krain, zwłaszcza gdy utrwalenie jest potrzebne.
+   let sourceWorld=w;
+   if(w>0&&questions.length%5===0){
+     const possibilities=Array.from({length:w},(_,j)=>j),weighted=[];
+     const skills=['left-right','multiplication','division','parentheses','multiplication','division','left-right','detect-error','parentheses','parentheses','left-right','mixed'];
+     for(const i of possibilities)for(let k=0;k<practiceWeight(skills[i],d,now);k++)weighted.push(i);
+     sourceWorld=weighted[rnd(weighted.length)];
+   }
+   const q=question(sourceWorld,s,d,types[rnd(types.length)]);
    if(seen.has(q.prompt))continue;
    seen.add(q.prompt);questions.push(q);
  }
