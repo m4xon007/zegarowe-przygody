@@ -211,6 +211,11 @@ function plan(w,s,player,now=Date.now()){
  const types=s===0?['result','first']:s===1?['first','result','step']:['result','first','step','detect',...(w>=8?['brackets']:[])];
  // Każda seria ma obowiązkowe rodzaje pytań; pozostałe ćwiczą trudniejsze umiejętności.
  const mandatory=types.map((type)=>question(w,s,d,type));
+ // Co czwarta kraina: wielki boss sprawdza poprzednie umiejętności.
+ if(s===3&&w%4===3){
+   for(let j=Math.max(0,w-3);j<w;j++)mandatory.push(question(j,s,d,'result'));
+   mandatory.push(question(w,s,d,'first'));
+ }
  for(const q of mandatory){questions.push(q);seen.add(q.prompt);}
  let attempts=0;
  while(questions.length<count&&attempts++<2000){
@@ -283,7 +288,7 @@ function renderMap(container,player,start,showHub){
   const buttons=elem('div','math-stages');
   STAGES.forEach((stage,s)=>{
    const open=available&&(s===0||passed(d,i,s-1)),cleared=passed(d,i,s);
-   const b=btn((cleared?'✅ ':open?'▶️ ':'🔒 ')+(s===3?'Wielki Test':'Etap '+(s+1)),()=>start(i,s),'math-stage');
+   const b=btn((cleared?'✅ ':open?'▶️ ':'🔒 ')+(s===3&&i%4===3?'👑 Wielki Boss':s===3?'Wielki Test':'Etap '+(s+1)),()=>start(i,s),'math-stage');
    b.disabled=!open;buttons.append(b);
   });
   card.append(buttons);
