@@ -136,7 +136,7 @@ function question(world,stage,d,forceType){
    ];
    const values=[(x+y)*z,x+y*z,x*(y+z),x*y+z];
    const distinct=values.map((v,i)=>i).filter(i=>values.indexOf(values[i])===i);
-   if(distinct.length>=3){
+   if(distinct.length>=3&&values.indexOf(values[0])===values.lastIndexOf(values[0])){
      const target=values[0];
      prompt='🧙 Które nawiasy dadzą wynik '+target+'?\nZwróć uwagę na kolejność działań.';
      answer=exprs[0];options=shuffle(exprs);kind='brackets';
