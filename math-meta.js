@@ -4,6 +4,7 @@
 const world=global.ClockWorlds,clock=global.ClockCollection,math=global.MathOperations;
 if(!world||!clock||!math)throw Error('Missing modules');
 const DAY=86400000;
+const CLOCK_GEAR=[['⏰','Złoty Budzik'],['⌚','Kompas Minut'],['❄️','Śnieżny Zegarek'],['🌿','Zielona Klepsydra'],['🔑','Klucz do Zamku'],['🌌','Gwiezdny Chronometr'],['🔥','Smoczy Stoper'],['✨','Tęczowa Tarcza'],['🍬','Słodki Minutnik'],['🐬','Oceaniczny Zegar'],['🎪','Cyrkowy Zegar'],['🦕','Dino-Klepsydra'],['🏴‍☠️','Piracki Chronometr'],['🌙','Księżycowy Stoper'],['🪄','Różdżka Pór Dnia'],['👑','Korona Czasu']];
 const normalized=s=>String(s||'Gracz').trim().toLocaleLowerCase('pl-PL');
 const el=(tag,cls,t)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(t!==undefined)n.textContent=t;return n;};
 const btn=(text,action,cls)=>{const b=el('button',cls||'math-secondary',text);b.type='button';b.addEventListener('click',action);return b;};
@@ -11,7 +12,7 @@ const clockResults=()=>{try{const d=JSON.parse(localStorage.getItem('zegarowe-pr
 const clockPlayer=()=>{try{return localStorage.getItem('zegarowe-przygody-v4-player')||'Gracz';}catch(e){return 'Gracz';}};
 const stat=(player)=>{
  const c=world.stats(world.read(player)),m=math.stats(math.read(player)),stickers=clock.read(player),extra=math.read(player);
- return {player,heroes:c.heroes+m.heroes,stages:c.stages+m.stages,stars:c.stars,items:m.items,stickers:stickers.mini.length+stickers.big.length+(extra.stickers||[]).length,clock:c,math:m};
+ return {player,heroes:c.heroes+m.heroes,stages:c.stages+m.stages,stars:c.stars,items:m.items+c.heroes,stickers:stickers.mini.length+stickers.big.length+(extra.stickers||[]).length,clock:c,math:m};
 };
 function playerNames(current){
  const names=new Map([[normalized(current),current]]);
@@ -50,7 +51,10 @@ function renderAlbum(root,player,back,big,mini){
  const tabs=el('div','album-tabs'),content=el('div','album-page');root.append(tabs,content);
  const groups=[
  {key:'heroes',name:'🦸 Bohaterowie',items:[...world.worlds.map((w,i)=>({emoji:w.hero.split(' ')[0],name:w.hero,found:world.passed(cw,i,3),where:'🕒 Zegar, kraina '+(i+1)})),...math.worlds.map((w,i)=>({emoji:w.hero.split(' ')[0],name:w.hero,found:ms.heroes.includes(i),where:'🧮 Działania, kraina '+(i+1)}))]},
- {key:'items',name:'🎒 Ekwipunek',items:math.items.map((it,i)=>({emoji:it[0],name:it[1],found:ms.inventory.includes(i),where:'🧮 Działania, kraina '+(i+1)}))},
+ {key:'items',name:'🎒 Ekwipunek',items:[
+    ...CLOCK_GEAR.map((it,i)=>({emoji:it[0],name:it[1],found:world.passed(cw,i,3),where:'🕒 Zegar, kraina '+(i+1)})),
+    ...math.items.map((it,i)=>({emoji:it[0],name:it[1],found:ms.inventory.includes(i),where:'🧮 Działania, kraina '+(i+1)}))
+   ]},
  {key:'big',name:'🌟 Wielkie naklejki',items:big.map((it,i)=>({emoji:it.emoji,name:it.name,found:cs.big.includes(i),where:'🕒 Naklejka za wynik'}))},
  {key:'mini',name:'😄 Zabawne naklejki',items:mini.map((it,i)=>({emoji:it[0],name:it[1],found:cs.mini.includes(i),where:'🕒 Za zadanie'})).concat((ms.stickers||[]).map(it=>({emoji:it.emoji,name:it.text,found:true,where:'🧮 Za zadanie'})))}
  ];
