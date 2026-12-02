@@ -77,9 +77,25 @@ function renderAlbum(root,player,back,big,mini){
  root.append(el('p','album-footer','Zachowujemy istniejące postępy zegara oraz działań. Starszych naklejek, których aplikacja wcześniej nie rejestrowała indywidualnie, nie da się automatycznie rozpoznać.'));
 }
 function analysis(player){
- const c=world.read(player),m=math.read(player),cs=clock.read(player);
+ const c=world.read(player),m=math.read(player);
  const skills=[
-  ...Object.entries(c.skillStats||{}).map(([k,v])=>({name:'🕒 '+k,first:v.first||0,second:v.second||0,failed:v.failed||0})),
+  ...(()=>{const aggregate={};
+   if(!global.ClockExtras)return [];
+   for(let level=1;level<=3;level++){
+    const data=global.ClockExtras.readProgress(player,level);
+    for(const [key,val] of Object.entries(data)){
+     const stat=aggregate[key]||(aggregate[key]={first:0,second:0,failed:0});
+     for(const kind of ['first','second','failed'])stat[kind]+=Number(val[kind])||0;
+    }
+   }
+   const labels={
+    read:'Odczytywanie zegara',set:'Ustawianie wskazówek',calc:'Obliczenia czasu',words:'Określenia słowne',
+    life:'Zadania tekstowe',detective:'Detektyw czasu',rescue:'Misje ratunkowe',schedule:'Plan dnia',
+    duel:'Porównywanie zegarów',ontime:'Czy zdążysz?',midnight:'Przejście przez północ',
+    repair:'Naprawianie zegara',mystery:'Tajemnicza godzina'
+   };
+   return Object.entries(aggregate).map(([key,v])=>({name:'🕒 '+(labels[key]||key),...v}));
+  })(),
   ...Object.entries(m.skillStats||{}).map(([k,v])=>({name:'🧮 '+({
    'left-right':'Równe priorytety od lewej','multiplication':'Mnożenie przed dodawaniem',
    'division':'Dzielenie przed odejmowaniem','parentheses':'Nawiasy',
