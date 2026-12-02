@@ -161,7 +161,7 @@ function complete(player,w,s,solved,points){
   if(s===3){d.heroes.push(w);d.inventory.push(w);newHero=true;newItem=true;}
  }
  save(player,d);
- return {good,firstTime:good&&!was,newHero,newItem,threshold,reward:newHero?(w===11?60:10):solved===(s===3?25:15)?5:solved>=(s===3?23:14)?2:0,final:newHero&&w===11};
+ return {good,firstTime:good&&!was,newHero,newItem,threshold,reward:newHero?(w===11?60:10):s===3?(solved===25?5:solved>=23?2:0):0,final:newHero&&w===11};
 }
 function saveSticker(player,emoji,text){
  const d=read(player),signature=emoji+'|'+text;
