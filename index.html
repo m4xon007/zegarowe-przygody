@@ -404,6 +404,7 @@ body.hub-view .config .playerconfig{display:flex!important}
     <div id="mathFinish" class="math-challenge hidden"></div>
   </section>
   <nav id="campaignNav" class="campaign-nav" aria-label="Mapa, ranking i album">
+    <button id="backToHubBtn" type="button" class="campaign-tab">🏠 Centrum matematyki</button>
     <button id="campaignMapBtn" type="button" class="campaign-tab" aria-pressed="true">🗺️ Mapa krain</button>
     <button id="campaignAlbumBtn" type="button" class="campaign-tab" aria-pressed="false">📖 Album naklejek</button>
     <button id="campaignRankingBtn" type="button" class="campaign-tab" aria-pressed="false">🏆 Ranking</button>
@@ -411,7 +412,7 @@ body.hub-view .config .playerconfig{display:flex!important}
   <section id="worldAlbum" class="campaign-panel hidden" aria-label="Księga naklejek"></section>
   <section id="worldLeaderboard" class="campaign-panel hidden" aria-label="Ranking odkrywców"></section>
   <section id="worldMap" class="world-map" aria-label="Mapa krain i ratowanie postaci"></section>
-  <div id="worldRunBar" class="world-runbar" hidden><strong id="worldRunTitle"></strong><button type="button" id="worldBackBtn">🗺️ Wróć do mapy</button></div>
+  <div id="worldRunBar" class="world-runbar" hidden><strong id="worldRunTitle"></strong><button type="button" id="worldBackBtn">🗺️ Wróć do mapy</button><button type="button" id="worldHubBtn">🏠 Centrum</button></div>
   <div class="attempts"><span>Próba w tym zadaniu:</span><strong id="attemptCount">1 z 2</strong><span class="rule">Za pierwszą poprawną odpowiedź +10 pkt i naklejka, za drugą +5 pkt. Po dwóch nieudanych próbach zadanie jest niezaliczone.</span></div>
   <section id="rankPanel" class="ranking hidden" aria-label="Ranking zapisanych serii"><div class="ranking-head"><h2>🏆 Ranking lokalny</h2><span class="small" id="rankScope"></span></div><div id="rankList"></div><p class="small">Ranking pokazuje 10 najlepszych ukończonych serii w wybranym trybie i na wybranym poziomie. Zapisywany jest tylko w tej przeglądarce.</p></section>
   <div class="progress"><span id="progressFill"></span></div>
@@ -470,7 +471,7 @@ body.hub-view .config .playerconfig{display:flex!important}
       </div>
     </section>
   </main>
-  <footer>Ćwicz samodzielnie 💜 · Bez podpowiedzi i reklam · Wyniki zapisują się w tej przeglądarce · Nieoficjalna gra edukacyjna</footer>
+  <footer>Matematyka może być przygodą! 💜 · Bez podpowiedzi i reklam · Wyniki zapisują się w tej przeglądarce · Nieoficjalna gra edukacyjna</footer>
 </div>
 <script src="./clock-extras.js"></script>
 <script src="./clock-worlds.js"></script>
@@ -1122,7 +1123,8 @@ body.hub-view .config .playerconfig{display:flex!important}
   }
   function renderMathQuestion(){
     const m=mathState,q=m.questions[m.index];
-    m.attempts=0;m.done=false;m.answered=false;m.selected=null;m.errors=0;
+    m.attempts=0;m.done=false;m.answered=false;m.selected=null;m.errors=0;m.lastWrong=null;
+    $('mathAnswer').disabled=false;
     $('mathTaskPosition').textContent='Zadanie '+(m.index+1)+' z '+m.questions.length;
     $('mathStageTitle').textContent=operations.worlds[m.world].icon+' '+operations.worlds[m.world].name+' · '+operations.stages[m.stage];
     $('mathQuestion').textContent=q.prompt;
@@ -1159,6 +1161,11 @@ body.hub-view .config .playerconfig{display:flex!important}
     }
     const correct=String(value)===q.answer;
     if(!correct){
+      if(m.lastWrong===String(value)){
+        $('mathFeedback').textContent='Ta odpowiedź była już sprawdzona. Spróbuj podać inną! 🧐';
+        $('mathFeedback').className='math-feedback error';return;
+      }
+      m.lastWrong=String(value);
       m.attempts++;
       $('mathFeedback').textContent=m.attempts===1?'Jeszcze nie! Masz drugą próbę. Policz jeszcze raz. 🧠':'Dwie próby wykorzystane. Następnym razem się uda! 💜';
       $('mathFeedback').className='math-feedback error';
@@ -1520,6 +1527,8 @@ body.hub-view .config .playerconfig{display:flex!important}
   $('checkBtn').addEventListener('click',check);
   $('restartBtn').addEventListener('click',()=>{if(state.mode==='world')showWorldMap();else beginSession();});
   $('worldBackBtn').addEventListener('click',showWorldMap);
+  $('worldHubBtn').addEventListener('click',showHub);
+  $('backToHubBtn').addEventListener('click',showHub);
   $('campaignMapBtn').addEventListener('click',showWorldMap);
   $('campaignAlbumBtn').addEventListener('click',()=>showCampaignView('album'));
   $('campaignRankingBtn').addEventListener('click',()=>showCampaignView('ranking'));
