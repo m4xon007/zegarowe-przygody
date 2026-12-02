@@ -1229,6 +1229,21 @@ body.hub-view .config .playerconfig{display:flex!important}
     }
     finishMath();
   }
+  function revealTreasure(root,hero,item){
+    const box=document.createElement('div');box.className='math-bonus-chest';
+    const intro=document.createElement('p');intro.textContent='🎉 Uratowałaś bohatera! W skrzyni czeka na Ciebie niespodzianka.';
+    const chest=document.createElement('button');chest.type='button';chest.className='math-chest-btn';
+    chest.textContent='🎁';chest.setAttribute('aria-label','Otwórz skrzynię ze skarbem');
+    const prize=document.createElement('div');prize.className='math-confetti hidden';
+    chest.addEventListener('click',()=>{
+      chest.disabled=true;chest.textContent='🪙';
+      const joke=operations.jokes[Math.floor(Math.random()*operations.jokes.length)];
+      prize.textContent='🎊 ✨ 🎉\n'+hero+'\n'+(item||'🏅 Uratowany przyjaciel!')+'\n'+joke;
+      prize.style.whiteSpace='pre-line';prize.classList.remove('hidden');
+      intro.textContent='Skarb został odkryty i dodany do Twojej kolekcji! 💜';
+    });
+    box.append(intro,chest,prize);root.append(box);
+  }
   function finishMath(){
     const m=mathState;
     document.querySelector('#mathPlay .math-challenge').classList.add('hidden');
@@ -1239,8 +1254,7 @@ body.hub-view .config .playerconfig{display:flex!important}
     root.append(h,result);
     if(outcome.newHero){
       const w=operations.worlds[m.world],item=operations.items[m.world];
-      const reward=document.createElement('div');reward.className='math-joke';reward.textContent='🎉 Uratowano '+w.hero+'! Zdobyto '+item[0]+' '+item[1]+'! Zajrzyj do plecaka!';
-      root.append(reward);
+      revealTreasure(root,w.hero,item[0]+' '+item[1]);
     }
     if(outcome.reward){
       const reward=document.createElement('div');reward.className='math-joke';
@@ -1484,6 +1498,10 @@ body.hub-view .config .playerconfig{display:flex!important}
       if(outcomeData.success){
         $('finishTitle').textContent=outcomeData.heroUnlocked?'🏆 Bohater uratowany!':'✨ Etap ukończony!';
         outcome.textContent=outcomeData.heroUnlocked?'🎉 Uratowano '+land.hero+'! Odblokowałaś kolejną krainę. Wróć na mapę i ruszaj dalej!':state.worldStep===3?'🏆 '+land.name+' ukończona! Możesz zdobywać nowe krainy.':'🌟 Brawo! Etap zaliczony! Wróć na mapę, aby odkryć kolejną część przygody.';
+        if(outcomeData.heroUnlocked){
+          const clockGear=['⏰ Złoty Budzik','⌚ Kompas Minut','❄️ Śnieżny Zegarek','🌿 Zielona Klepsydra','🔑 Klucz do Zamku','🌌 Gwiezdny Chronometr','🔥 Smoczy Stoper','✨ Tęczowa Tarcza','🍬 Słodki Minutnik','🐬 Oceaniczny Zegar','🎪 Cyrkowy Zegar','🦕 Dino-Klepsydra','🏴‍☠️ Piracki Chronometr','🌙 Księżycowy Stoper','🪄 Różdżka Pór Dnia','👑 Korona Czasu'];
+          revealTreasure(outcome,land.hero,clockGear[state.worldId]);
+        }
       }else{
         $('finishTitle').textContent='💜 Spróbuj jeszcze raz!';
         outcome.classList.add('world-try-again');
