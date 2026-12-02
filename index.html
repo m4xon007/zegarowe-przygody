@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#6656cc">
 <meta name="description" content="Matematyczne Przygody: nauka zegara i kolejność wykonywania działań, mapy krain, bohaterowie, naklejki i ekwipunek.">
-<title>Matematyczne Przygody 7.0 — centrum rozwoju</title>
+<title>Matematyczne Przygody 7.4 — wspólna kolekcja i postępy</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -309,7 +309,8 @@ body.math-view .topscore,body.math-view .attempts,body.math-view .progress,body.
 body.math-view .config,body.math-view #worldRunBar,body.math-view #campaignNav,
 body.math-view #worldMap,body.math-view #worldAlbum,body.math-view #worldLeaderboard{display:none!important}
 body:not(.hub-view):not(.math-view) #mathHub,body:not(.math-view) #mathMap,
-body:not(.math-view) #mathBag,body:not(.math-view) #mathPlay{display:none!important}
+body:not(.math-view) #mathBag,body:not(.math-view) #mathPlay,body:not(.math-view) #mathUnifiedAlbum,
+body:not(.math-view) #mathUnifiedRanking,body:not(.math-view) #mathParent{display:none!important}
 body.hub-view .config .playerconfig{display:flex!important}
 .math-hub,.math-play{max-width:1070px;margin:17px auto 28px}
 .math-header,.math-hub-header,.math-play-head{background:linear-gradient(120deg,#efe8ff,#efffe6 70%,#fff5d8);border:2px solid #d6c9ed;border-radius:22px;padding:20px;margin:12px 0 18px}
@@ -360,6 +361,24 @@ body.hub-view .config .playerconfig{display:flex!important}
 .math-joke{background:#fff5da;color:#735d36}
 @media(max-width:750px){.math-courses{grid-template-columns:1fr}.math-road{grid-template-columns:repeat(2,minmax(0,1fr))}.math-inventory{grid-template-columns:repeat(2,minmax(0,1fr))}.math-challenge{padding:16px 11px}.math-option{padding:12px 5px}}
 @media(max-width:420px){.math-road{grid-template-columns:1fr}}
+
+.math-parent-metrics{font-weight:950;color:#504395;border:2px solid #d6cef2;background:#f1eeff;border-radius:15px;padding:14px;margin:12px 0}
+.math-skill-card{padding:13px 15px;border-radius:14px;border:2px solid #e1e2f1;background:white;margin:10px 0;display:grid;gap:6px}
+.math-skill-card strong{color:#4b4087}
+.math-skill-card small{color:#636b83}
+.math-skill-card p{color:#706078;font-size:.86rem;margin:0}
+.math-parent-note{color:#747b91;font-size:.81rem}
+.math-bonus-chest{padding:17px;border-radius:19px;border:3px dashed #d3a56e;background:linear-gradient(130deg,#fff1ce,#ffe4f2);text-align:center;max-width:510px;margin:17px auto;animation:chestPop .55s both}
+.math-chest-btn{font-size:4rem;border:0;background:transparent;cursor:pointer;animation:chestBounce 1.8s infinite}
+.math-chest-btn:disabled{animation:none}
+.math-bonus-chest p{line-height:1.55;font-weight:850;color:#644f8c}
+.math-confetti{position:relative;font-size:2rem;animation:chestPop .55s both}
+@keyframes chestBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes chestPop{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+.math-road{position:relative}
+.math-land{position:relative}
+.math-land:not(:last-child):after{content:'✦ ✦ ✦';position:absolute;bottom:-17px;left:45%;font-size:1.1rem;letter-spacing:7px;color:#9877d3;z-index:2;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.math-chest-btn,.math-bonus-chest,.math-confetti{animation:none}}
 </style>
 </head>
 <body>
@@ -387,6 +406,9 @@ body.hub-view .config .playerconfig{display:flex!important}
   <section id="mathHub" class="math-hub hidden" aria-label="Centrum matematyki"></section>
   <section id="mathMap" class="math-hub hidden" aria-label="Kraina Działań"></section>
   <section id="mathBag" class="math-hub hidden" aria-label="Plecak odkrywcy"></section>
+  <section id="mathUnifiedAlbum" class="math-hub hidden" aria-label="Wielki album matematyczny"></section>
+  <section id="mathUnifiedRanking" class="math-hub hidden" aria-label="Wspólny ranking matematyków"></section>
+  <section id="mathParent" class="math-hub hidden" aria-label="Panel postępów"></section>
   <section id="mathPlay" class="math-play hidden" aria-label="Zadania z kolejności wykonywania działań">
     <div class="math-play-head"><button id="mathLeaveBtn" class="math-secondary" type="button">🗺️ Do krainy działań</button><span id="mathTaskPosition"></span></div>
     <div class="math-challenge">
@@ -478,6 +500,7 @@ body.hub-view .config .playerconfig{display:flex!important}
 <script src="./clock-board.js"></script>
 <script src="./clock-collection.js"></script>
 <script src="./math-operations.js"></script>
+<script src="./math-meta.js"></script>
 <script>
 (() => {
   'use strict';
@@ -488,6 +511,7 @@ body.hub-view .config .playerconfig{display:flex!important}
   const worlds=window.ClockWorlds;
   const collection=window.ClockCollection;
   const operations=window.MathOperations;
+  const meta=window.MathMeta;
   if(!extras)throw Error("Nie załadowano modułu zagadek logicznych.");
   const state={mode:'world',worldId:0,worldStep:0, puzzleMode:'read',level:1,storyKind:'mix',theme:'fairy',errors:0,wrongAttempts:0,lastWrongSignature:null,index:1,targetH:3,targetM:0,userH:12,userM:0,selected:'hour',solved:0,stars:0,points:0,questionMistakes:0,done:false,dragging:false,story:null,selectedChoice:null,plan:[],lastMini:-1,usedMini:new Set(),questSteps:[],lastPrompt:'',ended:false,storyClockEnabled:false,skills:{},seen:new Set(),player:'Gracz'};
   const pad=n=>String(n).padStart(2,'0');
@@ -1066,7 +1090,7 @@ body.hub-view .config .playerconfig{display:flex!important}
     $('worldRunBar').hidden=true;
     document.body.classList.remove('map-view','hub-view');
     document.body.classList.add('math-view');
-    for(const id of ['mathMap','mathBag','mathPlay'])$(id).classList.toggle('hidden',id!==area);
+    for(const id of ['mathMap','mathBag','mathPlay','mathUnifiedAlbum','mathUnifiedRanking','mathParent'])$(id).classList.toggle('hidden',id!==area);
     $('mathHub').classList.add('hidden');
     window.scrollTo(0,0);
   }
@@ -1075,7 +1099,7 @@ body.hub-view .config .playerconfig{display:flex!important}
     document.body.classList.remove('map-view','math-view');
     document.body.classList.add('hub-view');
     $('mathHub').classList.remove('hidden');
-    for(const id of ['mathMap','mathBag','mathPlay'])$(id).classList.add('hidden');
+    for(const id of ['mathMap','mathBag','mathPlay','mathUnifiedAlbum','mathUnifiedRanking','mathParent'])$(id).classList.add('hidden');
     const root=$('mathHub');root.replaceChildren();
     const head=document.createElement('div');head.className='math-hub-header';
     const title=document.createElement('h2');title.textContent='🌟 Centrum Matematycznych Przygód';
@@ -1099,10 +1123,22 @@ body.hub-view .config .playerconfig{display:flex!important}
     tile('📏','Świat Miar','Długość, masa, czas i jednostki miar.','Nowa kraina w przygotowaniu',null,true);
     root.append(grid);
     const actions=document.createElement('div');actions.className='math-hub-actions';
-    for(const [text,fn] of [['🎒 Otwórz plecak',showMathBag],['📖 Album zegara',()=>showCampaignView('album')],['🏆 Ranking zegara',()=>showCampaignView('ranking')]]){
+    for(const [text,fn] of [['🎒 Plecak odkrywcy',showMathBag],['📖 Wielka księga naklejek',showUnifiedAlbum],['🏆 Ranking matematyczny',showUnifiedRanking],['📊 Panel postępów',showParentPanel]]){
       const b=document.createElement('button');b.type='button';b.className='math-secondary';b.textContent=text;b.addEventListener('click',fn);actions.append(b);
     }root.append(actions);
     window.scrollTo(0,0);
+  }
+  function showUnifiedAlbum(){
+    showMathArea('mathUnifiedAlbum');
+    meta.renderAlbum($('mathUnifiedAlbum'),state.player,showHub,bigRewards,miniRewards);
+  }
+  function showUnifiedRanking(){
+    showMathArea('mathUnifiedRanking');
+    meta.renderRank($('mathUnifiedRanking'),state.player,showHub);
+  }
+  function showParentPanel(){
+    showMathArea('mathParent');
+    meta.renderParent($('mathParent'),state.player,showHub);
   }
   function showMathMap(){
     showMathArea('mathMap');
@@ -1110,7 +1146,7 @@ body.hub-view .config .playerconfig{display:flex!important}
   }
   function showMathBag(){
     showMathArea('mathBag');
-    operations.renderBag($('mathBag'),state.player,showHub);
+    meta.renderAlbum($('mathBag'),state.player,showHub,bigRewards,miniRewards);
   }
   function startMathStage(world,stage){
     const data=operations.read(state.player);
@@ -1532,8 +1568,8 @@ body.hub-view .config .playerconfig{display:flex!important}
   $('worldHubBtn').addEventListener('click',showHub);
   $('backToHubBtn').addEventListener('click',showHub);
   $('campaignMapBtn').addEventListener('click',showWorldMap);
-  $('campaignAlbumBtn').addEventListener('click',()=>showCampaignView('album'));
-  $('campaignRankingBtn').addEventListener('click',()=>showCampaignView('ranking'));
+  $('campaignAlbumBtn').addEventListener('click',showUnifiedAlbum);
+  $('campaignRankingBtn').addEventListener('click',showUnifiedRanking);
   clock.addEventListener('pointerdown',ev=>{
     if(currentMode()==='read'||(currentMode()==='story'&&!state.storyClockEnabled)||state.done)return;
     const group=ev.target.closest('[data-hand]');if(group&&group.dataset.hand)selectHand(group.dataset.hand);
