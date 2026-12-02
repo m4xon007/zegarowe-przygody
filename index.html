@@ -1063,6 +1063,7 @@ body.hub-view .config .playerconfig{display:flex!important}
 
   const mathState={player:'Gracz',world:0,stage:0,index:0,questions:[],solved:0,points:0,attempts:0,usedJokes:[],done:false,answered:false,selected:null,errors:0};
   function showMathArea(area){
+    $('worldRunBar').hidden=true;
     document.body.classList.remove('map-view','hub-view');
     document.body.classList.add('math-view');
     for(const id of ['mathMap','mathBag','mathPlay'])$(id).classList.toggle('hidden',id!==area);
@@ -1070,6 +1071,7 @@ body.hub-view .config .playerconfig{display:flex!important}
     window.scrollTo(0,0);
   }
   function showHub(){
+    $('worldRunBar').hidden=true;
     document.body.classList.remove('map-view','math-view');
     document.body.classList.add('hub-view');
     $('mathHub').classList.remove('hidden');
