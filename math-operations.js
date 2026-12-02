@@ -55,7 +55,7 @@ const ITEMS=[
 ['🗺️','Mapa Skarbów'],['❄️','Lodowe Berło'],['🎩','Kapelusz Czarodzieja'],['👑','Korona Mistrzyni']
 ];
 const normalize=n=>encodeURIComponent(String(n||'Gracz').trim().toLocaleLowerCase('pl-PL'));
-function empty(){return {cleared:{},best:{},skillStats:{},sessions:0,jokes:[],inventory:[],heroes:[],stickers:[]};}
+function empty(){return {cleared:{},best:{},skillStats:{},lastSeen:{},sessions:0,jokes:[],inventory:[],heroes:[],stickers:[]};}
 function read(player){try{const obj=JSON.parse(localStorage.getItem(ROOT+normalize(player))||'{}');return obj&&typeof obj==='object'&&!Array.isArray(obj)?Object.assign(empty(),obj):empty();}catch(e){return empty();}}
 function save(player,d){try{localStorage.setItem(ROOT+normalize(player),JSON.stringify(d));return true;}catch(e){return false;}}
 function passed(d,w,s){return !!(d.cleared[w]||[])[s];}
@@ -107,49 +107,95 @@ function sample(world){
  }
  return {expr,result,first,category};
 }
+// Pytania celowo mieszają wyniki, pierwszy ruch, poprawianie błędu i nawiasy.
 function question(world,stage,d,forceType){
- const s=sample(world),types=['result','first','detect','step'];
- const difficulty=world>=3?4:world>=1?3:2;
- const errors=d.skillStats[s.category]||{first:0,second:0,failed:0};
- const errorRate=(errors.failed*3+errors.second)/(4+errors.first+errors.second+errors.failed);
- const type=forceType||((rnd(10)<Math.min(7,Math.round(errorRate*12)))?'first':types[rnd(difficulty)]);
+ const s=sample(world),types=['result','first','detect','step','brackets'];
+ const stats=d.skillStats[s.category]||{first:0,second:0,failed:0};
+ const errorRate=(stats.failed*3+stats.second)/(4+stats.first+stats.second+stats.failed);
+ const type=forceType||((rnd(10)<Math.min(7,Math.round(errorRate*12)))?'first':types[rnd(world>=8?5:world>=3?4:2)]);
  let prompt,answer,options,kind=type;
  if(type==='first'){
-   prompt='🧩 Które działanie wykonasz jako PIERWSZE?\n'+s.expr;
+   prompt='🧩 Które działanie należy wykonać jako PIERWSZE?\n'+s.expr;
    answer=s.first;
-   options=[s.first];
    const tokens=s.expr.match(/\d+\s*[+−×:]\s*\d+/g)||[];
-   for(const t of tokens)if(!options.includes(t))options.push(t);
-   if(options.length<3)options.push('1 + 1','2 × 3');
-   options=shuffle([...new Set(options)].slice(0,4));
+   const choices=[s.first,...tokens,'1 + 1','2 × 3','4 : 2','9 − 3'];
+   options=shuffle([...new Set(choices)].slice(0,4));
  }else if(type==='detect'){
    const wrong=s.result+(rnd(2)?1:-1)*choice([2,3,5,7]);
-   const right=rnd(2)===0;
-   prompt='🕵️ Małpka napisała:\n'+s.expr+' = '+(right?s.result:wrong)+'\nCzy ma rację?';
-   answer=right?'Tak':'Nie';options=['Tak','Nie'];
+   const claim=rnd(2)?s.result:wrong;
+   prompt='🕵️ Małpka obliczyła:\n'+s.expr+' = '+claim+'\nJaki jest PRAWIDŁOWY wynik?';
+   answer=String(s.result);
+   options=shuffle([...new Set([String(s.result),String(claim),String(s.result+3),String(s.result-3),String(s.result+5)])].slice(0,4));
+ }else if(type==='brackets'&&world>=8){
+   // Różne położenia nawiasów muszą dawać różne wyniki.
+   const x=2+rnd(7),y=2+rnd(7),z=2+rnd(6),exprs=[
+     '('+x+' + '+y+') × '+z,
+     x+' + '+y+' × '+z,
+     x+' × ('+y+' + '+z+')',
+     '('+x+' × '+y+') + '+z
+   ];
+   const values=[(x+y)*z,x+y*z,x*(y+z),x*y+z];
+   const distinct=values.map((v,i)=>i).filter(i=>values.indexOf(values[i])===i);
+   if(distinct.length>=3){
+     const target=values[0];
+     prompt='🧙 Które nawiasy dadzą wynik '+target+'?\nZwróć uwagę na kolejność działań.';
+     answer=exprs[0];options=shuffle(exprs);kind='brackets';
+   }else return question(world,stage,d,'step');
  }else if(type==='step'){
-   const n=s.result,wrong=n+choice([2,3,4,5]);
+   const n=s.result;
    prompt='🔍 Wybierz poprawny wynik obliczenia:\n'+s.expr;
    answer=String(n);
-   options=shuffle([...new Set([String(n),String(wrong),String(n-3),String(n+3)])]);
+   options=shuffle([...new Set([String(n),String(n+choice([2,3,5])),String(n-choice([2,3,5])),String(n+choice([6,7,9]))])].slice(0,4));
  }else{
-   prompt='🧮 Oblicz zgodnie z kolejnością działań:\n'+s.expr;
-   answer=String(s.result);options=null;
+   prompt='🧮 Oblicz zgodnie z kolejnością wykonywania działań:\n'+s.expr;
+   answer=String(s.result);options=null;kind='result';
+ }
+ if(options){
+   options=[...new Set(options)];
+   // Odpowiedź jest zawsze jedną z możliwości; nie ma błędnych duplikatów.
+   if(!options.includes(String(answer)))options=[String(answer),...options.slice(0,3)];
+   options=shuffle(options);
  }
  return {prompt,answer:String(answer),options,category:s.category,kind,formula:s.expr};
 }
-function plan(w,s,player){
+function practiceWeight(category,data,now){
+ const v=data.skillStats[category]||{},first=Number(v.first)||0,second=Number(v.second)||0,failed=Number(v.failed)||0;
+ const total=first+second+failed;
+ const weakness=(failed*3+second)/(total+5);
+ const last=data.lastSeen&&Number(data.lastSeen[category]);
+ const days=last?Math.max(0,(now-last)/86400000):0;
+ return Math.min(9,1+Math.round(weakness*9)+((total>0&&days>=3)?2:0));
+}
+function plan(w,s,player,now=Date.now()){
  const d=read(player),count=s===3?25:15,questions=[],seen=new Set();
- const types=s===0?['result','first']:s===1?['first','result','step']:['result','first','step','detect'];
- for(let i=0;i<count;i++){
-  let q,tries=0;
-  do{q=question(w,s,d,types[i%types.length]);tries++;}while(seen.has(q.prompt)&&tries<100);
-  seen.add(q.prompt);questions.push(q);
+ const types=s===0?['result','first']:s===1?['first','result','step']:['result','first','step','detect',...(w>=8?['brackets']:[])];
+ // Każda seria ma obowiązkowe rodzaje pytań; pozostałe ćwiczą trudniejsze umiejętności.
+ const mandatory=types.map((type)=>question(w,s,d,type));
+ for(const q of mandatory){questions.push(q);seen.add(q.prompt);}
+ let attempts=0;
+ while(questions.length<count&&attempts++<2000){
+   const q=question(w,s,d,types[rnd(types.length)]);
+   if(seen.has(q.prompt))continue;
+   seen.add(q.prompt);questions.push(q);
+ }
+ // Próbki trudniejszych kategorii są dobierane częściej, a stare wracają po trzech dniach.
+ if(w>=3){
+  for(let i=mandatory.length;i<questions.length;i++){
+    const current=questions[i],candidate=question(w,s,d,types[rnd(types.length)]);
+    const oldWeight=practiceWeight(current.category,d,now),newWeight=practiceWeight(candidate.category,d,now);
+    if(newWeight>oldWeight&&!seen.has(candidate.prompt)){
+      seen.delete(current.prompt);seen.add(candidate.prompt);questions[i]=candidate;
+    }
+  }
  }
  return shuffle(questions);
 }
 function note(player,category,outcome){
- const d=read(player),v=d.skillStats[category]||{first:0,second:0,failed:0};v[outcome]=(v[outcome]||0)+1;d.skillStats[category]=v;save(player,d);
+ if(!['first','second','failed'].includes(outcome))return;
+ const d=read(player),v=d.skillStats[category]||{first:0,second:0,failed:0};
+ v[outcome]=(v[outcome]||0)+1;d.skillStats[category]=v;
+ if(!d.lastSeen)d.lastSeen={};d.lastSeen[category]=Date.now();
+ save(player,d);
 }
 function complete(player,w,s,solved,points){
  const d=read(player),threshold=s===3?23:12,good=solved>=threshold,was=passed(d,w,s);
