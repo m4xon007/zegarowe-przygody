@@ -2,12 +2,24 @@
 (function(global){
 'use strict';
 const AVATAR_KEY='matematyczne-przygody-avatars-v1';
+const REGISTRY_KEY='matematyczne-przygody-profiles-v1';
 const PREFIXES=['zegarowe-przygody-','zegar-v4-','matematyczne-przygody-'];
 const AVATARS=['🦄','🐱','🐰','🦊','🐼','🦋','🐉','🦸‍♀️','👩‍🚀','🧙‍♀️','🐯','🐸'];
 function normalize(name){return String(name||'Gracz').trim().slice(0,18);}
 function ids(){try{return JSON.parse(localStorage.getItem(AVATAR_KEY)||'{}')||{};}catch(e){return {};}}
 function avatar(name){const data=ids();return data[normalize(name).toLocaleLowerCase('pl-PL')]||'🦄';}
 function setAvatar(name,value){if(!AVATARS.includes(value))return false;const data=ids();data[normalize(name).toLocaleLowerCase('pl-PL')]=value;try{localStorage.setItem(AVATAR_KEY,JSON.stringify(data));return true;}catch(e){return false;}}
+function knownProfiles(){
+ try{
+  const a=JSON.parse(localStorage.getItem(REGISTRY_KEY)||'[]');
+  return Array.isArray(a)?a.filter(x=>typeof x==='string'&&x.trim()).map(normalize):[];
+ }catch(e){return [];}
+}
+function ensureProfile(name){
+ const target=normalize(name),existing=knownProfiles();
+ if(!existing.some(n=>n.toLocaleLowerCase('pl-PL')===target.toLocaleLowerCase('pl-PL')))existing.push(target);
+ try{localStorage.setItem(REGISTRY_KEY,JSON.stringify(existing));return true;}catch(e){return false;}
+}
 function validKey(key){return typeof key==='string'&&PREFIXES.some(p=>key.startsWith(p));}
 function snapshot(){
  const records={};for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(validKey(key)){const value=localStorage.getItem(key);if(value!==null)records[key]=value;}}
@@ -53,5 +65,5 @@ function renderPicker(root,players,current,select){
  }
  root.append(choices);
 }
-global.MathProfiles={avatars:AVATARS,avatar,setAvatar,snapshot,importObject,download,renderPicker,validKey};
+global.MathProfiles={avatars:AVATARS,avatar,setAvatar,knownProfiles,ensureProfile,snapshot,importObject,download,renderPicker,validKey};
 })(window);
