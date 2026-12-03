@@ -307,11 +307,34 @@ function renderMap(container,player,start,showHub){
  header.append(elem('strong','', '🏆 '+total.heroes+'/12 bohaterów · 🎒 '+total.items+'/12 przedmiotów · 🌟 '+total.stages+'/48 etapów'));
  header.append(btn('🏠 Centrum matematyki',showHub,'math-secondary'));
  container.append(header);
- const road=elem('div','math-road');
+ const road=elem('div','math-road math-board');
+ // Wężowa trasa planszy: 2 pola w rzędzie, na zmianę w prawo i w lewo.
+ const positions=WORLDS.map((_,i)=>{
+   const row=Math.floor(i/2),column=i%2,visual=row%2?1-column:column;
+   return {x:visual?75:25,y:(row+.5)/6*100};
+ });
+ function svg(tag,attrs){
+   const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+   for(const [key,value]of Object.entries(attrs))el.setAttribute(key,String(value));
+   return el;
+ }
+ const route=svg('svg',{viewBox:'0 0 1000 1850',preserveAspectRatio:'none','aria-hidden':'true',class:'math-board-path'});
+ const points=positions.map((p,i)=>(i?'L':'M')+(p.x*10)+' '+(p.y*18.5).toFixed(0)).join(' ');
+ route.append(svg('path',{d:points,class:'math-board-route'}));
+ const clearedCount=WORLDS.filter((_,i)=>passed(d,i,3)).length;
+ const known=positions.slice(0,Math.min(WORLDS.length,clearedCount+1));
+ if(known.length>1)route.append(svg('path',{d:known.map((p,i)=>(i?'L':'M')+(p.x*10)+' '+(p.y*18.5).toFixed(0)).join(' '),class:'math-board-progress'}));
+ road.append(route);
+ const routeMobile=svg('svg',{viewBox:'0 0 100 1200',preserveAspectRatio:'none','aria-hidden':'true',class:'math-board-mobile-path'});
+ routeMobile.append(svg('path',{d:'M50 50 L50 1150',class:'math-board-route'}));
+ if(clearedCount>0)routeMobile.append(svg('path',{d:'M50 50 L50 '+(50+1100*Math.min(11,clearedCount)/11),class:'math-board-progress'}));
+ road.append(routeMobile);
  WORLDS.forEach((world,i)=>{
   const available=unlocked(d,i),done=passed(d,i,3);
   const card=elem('div','math-land'+(!available?' locked':'')+(done?' completed':''));
-  card.append(elem('span','math-land-number','KRAINA '+(i+1)+'/12'));
+  card.style.setProperty('--board-x',positions[i].x+'%');card.style.setProperty('--board-y',positions[i].y+'%');
+  card.style.setProperty('--board-mobile-y',((i+.5)/WORLDS.length*100)+'%');
+  card.append(elem('span','math-land-number','KRAINA '+(i+1)+'/12'+(i%4===3?' · 👑 BOSS':'')));
   card.append(elem('div','math-land-icon',available?world.icon:'🔒'));
   card.append(elem('h3','',world.name));
   card.append(elem('p','',done?'🏆 Uratowano '+world.hero:available?'🆘 Uratuj '+world.hero:'🔒 Najpierw ukończ poprzednią krainę'));
