@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#6656cc">
 <meta name="description" content="Matematyczne Przygody: nauka zegara i kolejność wykonywania działań, mapy krain, bohaterowie, naklejki i ekwipunek.">
-<title>Matematyczne Przygody 7.6 — profile i nauka krok po kroku</title>
+<title>Matematyczne Przygody 7.9 — odznaki i misje dnia</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -310,7 +310,7 @@ body.math-view .config,body.math-view #worldRunBar,body.math-view #campaignNav,
 body.math-view #worldMap,body.math-view #worldAlbum,body.math-view #worldLeaderboard{display:none!important}
 body:not(.hub-view):not(.math-view) #mathHub,body:not(.math-view) #mathMap,
 body:not(.math-view) #mathBag,body:not(.math-view) #mathPlay,body:not(.math-view) #mathUnifiedAlbum,
-body:not(.math-view) #mathUnifiedRanking,body:not(.math-view) #mathParent{display:none!important}
+body:not(.math-view) #mathUnifiedRanking,body:not(.math-view) #mathParent,body:not(.math-view) #mathAchievements{display:none!important}
 body.hub-view .config .playerconfig{display:flex!important}
 body:not(.hub-view) #mathProfiles{display:none!important}
 .math-profiles{max-width:1070px;margin:14px auto;padding:18px;border:2px solid #d5caee;border-radius:22px;background:#fcf9ff}
@@ -394,6 +394,19 @@ body:not(.hub-view) #mathProfiles{display:none!important}
 .math-land{position:relative}
 .math-land:not(:last-child):after{content:'✦ ✦ ✦';position:absolute;bottom:-17px;left:45%;font-size:1.1rem;letter-spacing:7px;color:#9877d3;z-index:2;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.math-chest-btn,.math-bonus-chest,.math-confetti{animation:none}}
+
+.math-daily{margin:18px 0;padding:19px;border:2px solid #a8c7d6;border-radius:20px;background:linear-gradient(120deg,#e7fcff,#fff6e2)}
+.math-daily h3{margin:0 0 7px;color:#4f4785;font-size:1.13rem}.math-daily p{font-size:.87rem;line-height:1.55;color:#5f5b7d}
+.math-daily button:disabled{opacity:.68}
+.math-hub-equipment{padding:15px 19px;border-radius:20px;border:2px solid #ddd6ed;background:#fff;margin:17px 0}
+.math-hub-equipment h3{color:#6652a1;margin:0 0 7px}.math-hub-equipment p{color:#625e7a;font-size:.88rem}
+.math-equip-grid,.math-achievement-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:15px 0}
+.math-equip-card{padding:12px 9px;border:2px solid #cdc5e8;border-radius:13px;background:#fff;color:#5a4988;font-weight:850;font-size:.82rem;min-height:56px}
+.math-equip-card.active{background:#e5e0ff;border-color:#795cbe}.math-equip-card:disabled{opacity:.46}
+.math-achievement{display:grid;justify-items:center;align-content:center;gap:7px;padding:13px;text-align:center;border:2px solid #c8a9e3;border-radius:17px;background:#fffaf0;min-height:135px}
+.math-achievement.locked{background:#eeeef5;color:#9391a3;border-color:#d6d5e0}
+.math-achievement-icon{font-size:2.2rem}.math-achievement strong{font-size:.92rem;color:#53468a}.math-achievement small{font-size:.75rem;line-height:1.5;color:#75708b}
+@media(max-width:650px){.math-equip-grid,.math-achievement-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -425,6 +438,7 @@ body:not(.hub-view) #mathProfiles{display:none!important}
   <section id="mathUnifiedAlbum" class="math-hub hidden" aria-label="Wielki album matematyczny"></section>
   <section id="mathUnifiedRanking" class="math-hub hidden" aria-label="Wspólny ranking matematyków"></section>
   <section id="mathParent" class="math-hub hidden" aria-label="Panel postępów"></section>
+  <section id="mathAchievements" class="math-hub hidden" aria-label="Odznaki i wyposażenie"></section>
   <section id="mathPlay" class="math-play hidden" aria-label="Zadania z kolejności wykonywania działań">
     <div class="math-play-head"><button id="mathLeaveBtn" class="math-secondary" type="button">🗺️ Do krainy działań</button><span id="mathTaskPosition"></span></div>
     <div class="math-challenge">
@@ -518,6 +532,7 @@ body:not(.hub-view) #mathProfiles{display:none!important}
 <script src="./math-operations.js"></script>
 <script src="./math-meta.js"></script>
 <script src="./math-profiles.js"></script>
+<script src="./math-adventure.js"></script>
 <script>
 (() => {
   'use strict';
@@ -530,6 +545,7 @@ body:not(.hub-view) #mathProfiles{display:none!important}
   const operations=window.MathOperations;
   const meta=window.MathMeta;
   const profiles=window.MathProfiles;
+  const adventure=window.MathAdventure;
   if(!extras)throw Error("Nie załadowano modułu zagadek logicznych.");
   const state={mode:'world',worldId:0,worldStep:0, puzzleMode:'read',level:1,storyKind:'mix',theme:'fairy',errors:0,wrongAttempts:0,lastWrongSignature:null,index:1,targetH:3,targetM:0,userH:12,userM:0,selected:'hour',solved:0,stars:0,points:0,questionMistakes:0,done:false,dragging:false,story:null,selectedChoice:null,plan:[],lastMini:-1,usedMini:new Set(),questSteps:[],lastPrompt:'',ended:false,storyClockEnabled:false,skills:{},seen:new Set(),player:'Gracz'};
   const pad=n=>String(n).padStart(2,'0');
@@ -1109,7 +1125,7 @@ body:not(.hub-view) #mathProfiles{display:none!important}
     $('worldRunBar').hidden=true;
     document.body.classList.remove('map-view','hub-view');
     document.body.classList.add('math-view');
-    for(const id of ['mathMap','mathBag','mathPlay','mathUnifiedAlbum','mathUnifiedRanking','mathParent'])$(id).classList.toggle('hidden',id!==area);
+    for(const id of ['mathMap','mathBag','mathPlay','mathUnifiedAlbum','mathUnifiedRanking','mathParent','mathAchievements'])$(id).classList.toggle('hidden',id!==area);
     $('mathHub').classList.add('hidden');
     window.scrollTo(0,0);
   }
@@ -1169,7 +1185,7 @@ body:not(.hub-view) #mathProfiles{display:none!important}
     document.body.classList.remove('map-view','math-view');
     document.body.classList.add('hub-view');
     $('mathHub').classList.remove('hidden');
-    for(const id of ['mathMap','mathBag','mathPlay','mathUnifiedAlbum','mathUnifiedRanking','mathParent'])$(id).classList.add('hidden');
+    for(const id of ['mathMap','mathBag','mathPlay','mathUnifiedAlbum','mathUnifiedRanking','mathParent','mathAchievements'])$(id).classList.add('hidden');
     const root=$('mathHub');root.replaceChildren();
     showProfilePicker();
     const head=document.createElement('div');head.className='math-hub-header';
@@ -1194,9 +1210,20 @@ body:not(.hub-view) #mathProfiles{display:none!important}
     tile('📏','Świat Miar','Długość, masa, czas i jednostki miar.','Nowa kraina w przygotowaniu',null,true);
     root.append(grid);
     const actions=document.createElement('div');actions.className='math-hub-actions';
-    for(const [text,fn] of [['🎒 Plecak odkrywcy',showMathBag],['📖 Wielka księga naklejek',showUnifiedAlbum],['🏆 Ranking matematyczny',showUnifiedRanking],['📊 Panel postępów',showParentPanel]]){
+    for(const [text,fn] of [['🎒 Plecak odkrywcy',showMathBag],['📖 Wielka księga naklejek',showUnifiedAlbum],['🏆 Ranking matematyczny',showUnifiedRanking],['📊 Panel postępów',showParentPanel],['🏅 Odznaki i wyposażenie',showAchievements]]){
       const b=document.createElement('button');b.type='button';b.className='math-secondary';b.textContent=text;b.addEventListener('click',fn);actions.append(b);
     }root.append(actions);
+    const dailyCard=document.createElement('section');dailyCard.className='math-daily';
+    const dailyStatus=adventure.daily(state.player);
+    const dailyTitle=document.createElement('h3');dailyTitle.textContent='🌈 Misja dnia · 5 zadań';
+    const dailyDescription=document.createElement('p');dailyDescription.textContent=dailyStatus.finished
+      ?'Dzisiejsza misja zaliczona! Zajrzyj jutro po nową. Nie tracisz nic, jeśli opuścisz dzień.'
+      :'Krótka powtórka poznanych zagadnień. Za ukończenie dostaniesz specjalną naklejkę, bez minut na tablet.';
+    dailyCard.append(dailyTitle,dailyDescription);
+    const dailyPlay=document.createElement('button');dailyPlay.type='button';dailyPlay.className='math-primary';dailyPlay.textContent=dailyStatus.finished?'✅ Gotowe na dziś':'🎯 Rozpocznij misję dnia';
+    dailyPlay.disabled=dailyStatus.finished;dailyPlay.addEventListener('click',startDailyMission);dailyCard.append(dailyPlay);root.append(dailyCard);
+    const gearBox=document.createElement('div');gearBox.className='math-hub-equipment';root.append(gearBox);
+    adventure.renderEquipment(gearBox,state.player,showHub);
     window.scrollTo(0,0);
   }
   function showUnifiedAlbum(){
@@ -1211,6 +1238,27 @@ body:not(.hub-view) #mathProfiles{display:none!important}
     showMathArea('mathParent');
     meta.renderParent($('mathParent'),state.player,showHub);
   }
+  function showAchievements(){
+    showMathArea('mathAchievements');
+    const root=$('mathAchievements');root.replaceChildren();
+    const header=document.createElement('div');header.className='math-header';
+    const title=document.createElement('h2');title.textContent='🏅 Odznaki i magiczny ekwipunek';
+    const back=document.createElement('button');back.type='button';back.className='math-secondary';back.textContent='🏠 Centrum matematyki';back.addEventListener('click',showHub);
+    header.append(title,back);root.append(header);
+    const badges=document.createElement('section');root.append(badges);adventure.renderAchievements(badges,state.player);
+    const gear=document.createElement('section');root.append(gear);adventure.renderEquipment(gear,state.player,showAchievements);
+  }
+  function startDailyMission(){
+    if(adventure.daily(state.player).finished)return;
+    const source=adventure.taskSet(state.player);
+    mathState.player=state.player;mathState.world=source.world;mathState.stage=0;mathState.index=0;
+    mathState.questions=source.questions;mathState.solved=0;mathState.points=0;
+    mathState.usedJokes=[];mathState.done=false;mathState.daily=true;
+    showMathArea('mathPlay');
+    $('mathFinish').classList.add('hidden');
+    document.querySelector('#mathPlay .math-challenge').classList.remove('hidden');
+    renderMathQuestion();
+  }
   function showMathMap(){
     showMathArea('mathMap');
     operations.renderMap($('mathMap'),state.player,startMathStage,showHub);
@@ -1224,7 +1272,7 @@ body:not(.hub-view) #mathProfiles{display:none!important}
     if(!operations.unlocked(data,world)||(stage>0&&!operations.passed(data,world,stage-1)))return;
     mathState.player=state.player;mathState.world=world;mathState.stage=stage;mathState.index=0;
     mathState.questions=operations.plan(world,stage,state.player);mathState.solved=0;mathState.points=0;
-    mathState.usedJokes=[];mathState.done=false;
+    mathState.usedJokes=[];mathState.done=false;mathState.daily=false;
     showMathArea('mathPlay');
     $('mathFinish').classList.add('hidden');
     document.querySelector('#mathPlay .math-challenge').classList.remove('hidden');
@@ -1235,7 +1283,7 @@ body:not(.hub-view) #mathProfiles{display:none!important}
     m.attempts=0;m.done=false;m.answered=false;m.selected=null;m.errors=0;m.lastWrong=null;
     $('mathAnswer').disabled=false;
     $('mathTaskPosition').textContent='Zadanie '+(m.index+1)+' z '+m.questions.length;
-    $('mathStageTitle').textContent=operations.worlds[m.world].icon+' '+operations.worlds[m.world].name+' · '+operations.stages[m.stage];
+    $('mathStageTitle').textContent=m.daily?'🌈 Misja dnia · Powtórka':operations.worlds[m.world].icon+' '+operations.worlds[m.world].name+' · '+operations.stages[m.stage];
     $('mathQuestion').textContent=q.prompt;
     $('mathFeedback').classList.add('hidden');$('mathJoke').classList.add('hidden');
     $('mathCheckBtn').textContent='Sprawdź ✓';
@@ -1318,6 +1366,15 @@ body:not(.hub-view) #mathProfiles{display:none!important}
   function finishMath(){
     const m=mathState;
     document.querySelector('#mathPlay .math-challenge').classList.add('hidden');
+    if(m.daily){
+      adventure.completeDaily(state.player,m.solved);
+      const root=$('mathFinish');root.classList.remove('hidden');root.replaceChildren();
+      const title=document.createElement('h2');title.textContent='🌈 Misja dnia ukończona!';
+      const caption=document.createElement('p');caption.textContent='Zaliczone: '+m.solved+'/5 · Zdobyto naklejkę 🌈 do albumu! Bez dodatkowych minut na tablet.';
+      const button=document.createElement('button');button.type='button';button.className='math-primary';button.textContent='🏠 Wróć do centrum';button.addEventListener('click',showHub);
+      root.append(title,caption,button);
+      return;
+    }
     const outcome=operations.complete(state.player,m.world,m.stage,m.solved,m.points);
     const root=$('mathFinish');root.classList.remove('hidden');root.replaceChildren();
     const h=document.createElement('h2');h.textContent=outcome.newHero?'🏆 Bohater uratowany!':outcome.good?'✨ Etap zaliczony!':'💜 Spróbuj jeszcze raz!';
