@@ -155,13 +155,15 @@ function firstReduction(expr){
   const n=calc(+bracket[1],bracket[2],+bracket[3]);
   return {next:expr.replace(bracket[0],String(n)),first:bracket[1]+' '+bracket[2]+' '+bracket[3],value:n};
  }
- const token=/(\d+)\s*([+−×:])\s*(\d+)/g;
+ const token=/(?=(\d+)\s*([+−×:])\s*(\d+))/g;
  const matches=[...expr.matchAll(token)];
  const mul=matches.find(m=>m[2]==='×'||m[2]===':');
  const target=mul||matches[0];
  if(!target)return null;
  const n=calc(+target[1],target[2],+target[3]);
- return {next:expr.slice(0,target.index)+String(n)+expr.slice(target.index+target[0].length),first:target[1]+' '+target[2]+' '+target[3],value:n};
+ const actual=target[1]+' '+target[2]+' '+target[3];
+ const at=expr.indexOf(actual,target.index);
+ return {next:expr.slice(0,at)+String(n)+expr.slice(at+actual.length),first:actual,value:n};
 }
 function workStep(expr){
  const step=firstReduction(expr);if(!step)return null;
