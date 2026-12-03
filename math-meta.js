@@ -16,6 +16,7 @@ const stat=(player)=>{
 };
 function playerNames(current){
  const names=new Map([[normalized(current),current]]);
+ try{const saved=JSON.parse(localStorage.getItem('matematyczne-przygody-profiles-v1')||'[]');if(Array.isArray(saved))for(const name of saved)if(typeof name==='string'&&name.trim())names.set(normalized(name),name.trim());}catch(e){}
  const extra=clockResults();
  for(const r of extra)if(typeof r.player==='string'&&r.player.trim())names.set(normalized(r.player),r.player.trim());
  // Dotychczasowe imiona z danych mogą też pochodzić z dwóch nowych działów.
