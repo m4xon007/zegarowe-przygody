@@ -407,6 +407,29 @@ body:not(.hub-view) #mathProfiles{display:none!important}
 .math-achievement.locked{background:#eeeef5;color:#9391a3;border-color:#d6d5e0}
 .math-achievement-icon{font-size:2.2rem}.math-achievement strong{font-size:.92rem;color:#53468a}.math-achievement small{font-size:.75rem;line-height:1.5;color:#75708b}
 @media(max-width:650px){.math-equip-grid,.math-achievement-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Mapa-ścieżka Krainy Działań z 12 przystankami i bramami bossów */
+.math-road.math-board{display:block;position:relative;height:1850px;overflow:hidden;border:3px solid #d5caed;border-radius:26px;background:repeating-linear-gradient(180deg,#f3fbef 0,#eaf7ed 295px,#e6f4ff 310px,#f9eafd 605px);padding:0}
+.math-board-path,.math-board-mobile-path{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.math-board-mobile-path{display:none}
+.math-board-route{fill:none;stroke:#ffffff;stroke-width:16;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 26;filter:drop-shadow(0 2px 2px #736988aa)}
+.math-board-progress{fill:none;stroke:#6ccda2;stroke-width:15;stroke-linecap:round;stroke-dasharray:1 26}
+.math-board .math-land{position:absolute;left:var(--board-x);top:var(--board-y);transform:translate(-50%,-50%);width:38%;max-width:330px;min-height:218px;z-index:2;box-shadow:0 10px 24px #4e4b7c23}
+.math-board .math-land:not(:last-child):after{display:none}
+.math-board .math-land.completed{box-shadow:0 0 0 4px #81ca9977,0 8px 24px #47635125}
+.math-board .math-land:nth-of-type(4n){background:linear-gradient(140deg,#ffe4d7,#fffae6);border-color:#e9aa81}
+.math-board .math-land h3{margin:4px 0}
+.math-board .math-land p{min-height:30px}
+.math-board .math-land-icon{font-size:2.2rem;margin:5px auto}
+@media(max-width:700px){
+ .math-road.math-board{height:3200px}
+ .math-board-path{display:none}
+ .math-board-mobile-path{display:block}
+ .math-board .math-land{top:var(--board-mobile-y);left:50%;width:86%;max-width:400px;min-height:200px}
+ .math-board .math-land-icon{font-size:1.75rem}
+ .math-board .math-stages{gap:4px}
+ .math-board .math-stage{font-size:.77rem;padding:8px 4px}
+}
 </style>
 </head>
 <body>
