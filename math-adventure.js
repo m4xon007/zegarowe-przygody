@@ -9,7 +9,7 @@ function read(player){try{const d=JSON.parse(localStorage.getItem(KEY+clean(play
 function save(player,d){try{localStorage.setItem(KEY+clean(player),JSON.stringify(d));return true;}catch(e){return false;}}
 function today(date=new Date()){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Warsaw',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);}
 function equipped(player){
- const data=read(player),item=Number(data.equipped);
+ const data=read(player),item=data.equipped===null||data.equipped===undefined?NaN:Number(data.equipped);
  const m=math.read(player);
  return Number.isInteger(item)&&item>=0&&item<math.items.length&&m.inventory.includes(item)?item:null;
 }
