@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#6656cc">
 <meta name="description" content="Matematyczne Przygody: nauka zegara i kolejność wykonywania działań, mapy krain, bohaterowie, naklejki i ekwipunek.">
-<title>Matematyczne Przygody 7.4 — wspólna kolekcja i postępy</title>
+<title>Matematyczne Przygody 7.6 — profile i nauka krok po kroku</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -312,6 +312,21 @@ body:not(.hub-view):not(.math-view) #mathHub,body:not(.math-view) #mathMap,
 body:not(.math-view) #mathBag,body:not(.math-view) #mathPlay,body:not(.math-view) #mathUnifiedAlbum,
 body:not(.math-view) #mathUnifiedRanking,body:not(.math-view) #mathParent{display:none!important}
 body.hub-view .config .playerconfig{display:flex!important}
+body:not(.hub-view) #mathProfiles{display:none!important}
+.math-profiles{max-width:1070px;margin:14px auto;padding:18px;border:2px solid #d5caee;border-radius:22px;background:#fcf9ff}
+.math-profiles h3{margin:0 0 11px;color:#56449a;font-size:1.04rem}
+.math-profile-list,.math-avatar-choices{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-start}
+.math-profile-card{min-width:110px;display:grid;gap:3px;place-items:center;background:white;border:2px solid #d4ccea;border-radius:17px;padding:12px;cursor:pointer}
+.math-profile-card.active{background:#eae5ff;border-color:#785bbd;box-shadow:0 0 0 3px #8e75d633}
+.math-profile-avatar{font-size:2.5rem}.math-profile-name{font-weight:900;color:#4f4085}
+.math-avatar-choices{margin:10px 0 17px}
+.math-avatar-btn{border:2px solid #cfc8e3;border-radius:12px;background:white;font-size:1.65rem;min-width:48px;min-height:48px}
+.math-avatar-btn[aria-pressed=true]{background:#e2dbff;border-color:#725cc9}
+.math-backup{padding:14px 0 0;border-top:1px solid #e6deef}
+.math-backup p{font-size:.85rem;color:#666079;line-height:1.5}
+.math-backup button{margin:5px 8px 5px 0}
+.math-privacy-note{font-size:.78rem;color:#7a718f;line-height:1.5}
+
 .math-hub,.math-play{max-width:1070px;margin:17px auto 28px}
 .math-header,.math-hub-header,.math-play-head{background:linear-gradient(120deg,#efe8ff,#efffe6 70%,#fff5d8);border:2px solid #d6c9ed;border-radius:22px;padding:20px;margin:12px 0 18px}
 .math-header h2,.math-hub-header h2{margin:2px 0 9px;color:#47378d;font-size:clamp(1.4rem,4vw,2rem)}
@@ -403,6 +418,7 @@ body.hub-view .config .playerconfig{display:flex!important}
     <div class="progresslabel" id="taskLabel">Zadanie 1 z 25</div>
     <div id="adaptiveNote" class="quest-lock" aria-live="polite">🎯 Gra zapamiętuje trudniejsze kategorie i ćwiczy je częściej w następnych seriach.</div>
   </div>
+  <section id="mathProfiles" class="math-profiles hidden" aria-label="Wybór profilu"></section>
   <section id="mathHub" class="math-hub hidden" aria-label="Centrum matematyki"></section>
   <section id="mathMap" class="math-hub hidden" aria-label="Kraina Działań"></section>
   <section id="mathBag" class="math-hub hidden" aria-label="Plecak odkrywcy"></section>
@@ -501,6 +517,7 @@ body.hub-view .config .playerconfig{display:flex!important}
 <script src="./clock-collection.js"></script>
 <script src="./math-operations.js"></script>
 <script src="./math-meta.js"></script>
+<script src="./math-profiles.js"></script>
 <script>
 (() => {
   'use strict';
@@ -512,6 +529,7 @@ body.hub-view .config .playerconfig{display:flex!important}
   const collection=window.ClockCollection;
   const operations=window.MathOperations;
   const meta=window.MathMeta;
+  const profiles=window.MathProfiles;
   if(!extras)throw Error("Nie załadowano modułu zagadek logicznych.");
   const state={mode:'world',worldId:0,worldStep:0, puzzleMode:'read',level:1,storyKind:'mix',theme:'fairy',errors:0,wrongAttempts:0,lastWrongSignature:null,index:1,targetH:3,targetM:0,userH:12,userM:0,selected:'hour',solved:0,stars:0,points:0,questionMistakes:0,done:false,dragging:false,story:null,selectedChoice:null,plan:[],lastMini:-1,usedMini:new Set(),questSteps:[],lastPrompt:'',ended:false,storyClockEnabled:false,skills:{},seen:new Set(),player:'Gracz'};
   const pad=n=>String(n).padStart(2,'0');
@@ -1087,12 +1105,64 @@ body.hub-view .config .playerconfig{display:flex!important}
 
   const mathState={player:'Gracz',world:0,stage:0,index:0,questions:[],solved:0,points:0,attempts:0,usedJokes:[],done:false,answered:false,selected:null,errors:0};
   function showMathArea(area){
+    $('mathProfiles').classList.add('hidden');
     $('worldRunBar').hidden=true;
     document.body.classList.remove('map-view','hub-view');
     document.body.classList.add('math-view');
     for(const id of ['mathMap','mathBag','mathPlay','mathUnifiedAlbum','mathUnifiedRanking','mathParent'])$(id).classList.toggle('hidden',id!==area);
     $('mathHub').classList.add('hidden');
     window.scrollTo(0,0);
+  }
+
+  function choosePlayer(name){
+    const player=String(name||'Gracz').trim().slice(0,18)||'Gracz';
+    state.player=player;$('playerName').value=player;
+    try{localStorage.setItem(PLAYER_KEY,player);}catch(e){}
+    updateSpecialLock();showHub();
+  }
+  function showProfilePicker(){
+    $('mathProfiles').classList.remove('hidden');
+    const root=$('mathProfiles');root.replaceChildren();
+    profiles.renderPicker(root,meta.playerNames(state.player),state.player,choosePlayer);
+    const heading=document.createElement('p');heading.textContent='Wybierz awatar dla swojego profilu. Wyniki pozostają przypisane do imienia.';
+    root.append(heading);
+    const chooser=document.createElement('div');chooser.className='math-avatar-choices';
+    for(const emoji of profiles.avatars){
+      const b=document.createElement('button');b.type='button';b.className='math-avatar-btn';b.textContent=emoji;
+      b.setAttribute('aria-label','Wybierz awatar '+emoji);
+      b.setAttribute('aria-pressed',String(emoji===profiles.avatar(state.player)));
+      b.addEventListener('click',()=>{profiles.setAvatar(state.player,emoji);showProfilePicker();});
+      chooser.append(b);
+    }
+    root.append(chooser);
+    const text=document.createElement('p');text.className='math-privacy-note';
+    text.textContent='Nowy gracz? Wpisz jego imię w polu „Gracz” powyżej i zatwierdź Enterem.';
+    root.append(text);
+    const backup=document.createElement('div');backup.className='math-backup';
+    const title=document.createElement('h3');title.textContent='💾 Kopia zapasowa postępów';
+    const description=document.createElement('p');description.textContent='Zapisz wyniki, odznaki, naklejki i ekwipunek do jednego pliku JSON. Zachowaj go poza tabletem.';
+    const exportBtn=document.createElement('button');exportBtn.type='button';exportBtn.className='math-secondary';exportBtn.textContent='⬇️ Zapisz kopię';
+    const importBtn=document.createElement('button');importBtn.type='button';importBtn.className='math-secondary';importBtn.textContent='⬆️ Przywróć kopię';
+    const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.hidden=true;
+    const message=document.createElement('p');message.className='math-privacy-note';message.setAttribute('role','status');
+    exportBtn.addEventListener('click',()=>{try{profiles.download();message.textContent='Kopia została przygotowana. Sprawdź folder pobranych plików. ✅';}catch(e){message.textContent='Nie udało się utworzyć kopii: '+e.message;}});
+    importBtn.addEventListener('click',()=>input.click());
+    input.addEventListener('change',async()=>{
+      const file=input.files&&input.files[0];if(!file)return;
+      try{
+        if(file.size>5*1024*1024)throw Error('Plik jest zbyt duży.');
+        const incoming=JSON.parse(await file.text());
+        if(!confirm('Przywrócenie kopii może zastąpić istniejące postępy. Najpierw zapisz aktualną kopię. Kontynuować?'))return;
+        const count=profiles.importObject(incoming);
+        // Przywrócony profil również może pochodzić ze starej kopii.
+        state.player=localStorage.getItem(PLAYER_KEY)||state.player;
+        $('playerName').value=state.player;
+        showHub();
+        alert('Przywrócono '+count+' zapisów. ✅');
+      }catch(e){message.textContent='Nie udało się przywrócić kopii: '+e.message;}
+      finally{input.value='';}
+    });
+    backup.append(title,description,exportBtn,importBtn,input,message);root.append(backup);
   }
   function showHub(){
     $('worldRunBar').hidden=true;
@@ -1101,6 +1171,7 @@ body.hub-view .config .playerconfig{display:flex!important}
     $('mathHub').classList.remove('hidden');
     for(const id of ['mathMap','mathBag','mathPlay','mathUnifiedAlbum','mathUnifiedRanking','mathParent'])$(id).classList.add('hidden');
     const root=$('mathHub');root.replaceChildren();
+    showProfilePicker();
     const head=document.createElement('div');head.className='math-hub-header';
     const title=document.createElement('h2');title.textContent='🌟 Centrum Matematycznych Przygód';
     const descr=document.createElement('p');descr.textContent='Wybierz wyprawę, ratuj bohaterów, zbieraj naklejki i magiczny ekwipunek. Z każdym nowym tematem pojawi się kolejny świat!';
@@ -1266,6 +1337,7 @@ body.hub-view .config .playerconfig{display:flex!important}
   $('mathLeaveBtn').addEventListener('click',showMathMap);
   $('mathCheckBtn').addEventListener('click',checkMathQuestion);
   function showCampaignView(view){
+    $('mathProfiles').classList.add('hidden');
     document.body.classList.remove('hub-view','math-view');
     document.body.classList.add('map-view');
     $('worldRunBar').hidden=true;
@@ -1284,6 +1356,7 @@ body.hub-view .config .playerconfig{display:flex!important}
   }
   function showWorldMap(){showCampaignView('map');}
   function startWorldStage(worldId,worldStep){
+    $('mathProfiles').classList.add('hidden');
     const record=worlds.read(state.player);
     if(!worlds.unlocked(record,worldId)||(worldStep>0&&!worlds.passed(record,worldId,worldStep-1)))return;
     state.mode='world';state.worldId=worldId;state.worldStep=worldStep;state.level=worlds.worlds[worldId].level;state.theme='fairy';
