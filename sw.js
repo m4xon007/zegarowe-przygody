@@ -1,9 +1,10 @@
-/* Zegarowe przygody 7.4 — offline shell dla GitHub Pages.
+/* Zegarowe przygody 7.6 — offline shell dla GitHub Pages.
  * Aktualna strona pobierana jest z sieci przy każdym otwarciu; offline działa kopia.
  * Wyniki pozostają w localStorage i NIE są usuwane przez aktualizacje cache.
  */
-const CACHE_NAME = 'zegarowe-przygody-shell-v7.4.0';
+const CACHE_NAME = 'zegarowe-przygody-shell-v7.6.0';
 const PRECACHE = [
+  './math-profiles.js',
   './math-meta.js',
   './math-operations.js',
   './clock-board.js',
