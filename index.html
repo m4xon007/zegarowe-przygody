@@ -1156,6 +1156,7 @@ body:not(.hub-view) #mathProfiles{display:none!important}
   function choosePlayer(name){
     const player=String(name||'Gracz').trim().slice(0,18)||'Gracz';
     state.player=player;$('playerName').value=player;
+    profiles.ensureProfile(player);
     try{localStorage.setItem(PLAYER_KEY,player);}catch(e){}
     updateSpecialLock();showHub();
   }
@@ -1726,6 +1727,7 @@ body:not(.hub-view) #mathProfiles{display:none!important}
   });
   $('playerName').addEventListener('change',()=>{
     const value=String($('playerName').value).trim().slice(0,18)||'Gracz';
+    profiles.ensureProfile(value);
     state.player=value;$('playerName').value=value;updateSpecialLock();
     try{localStorage.setItem(PLAYER_KEY,value);}catch(e){}
     if(document.body.classList.contains('map-view'))showWorldMap();
@@ -1756,6 +1758,7 @@ body:not(.hub-view) #mathProfiles{display:none!important}
   });
   try{state.player=localStorage.getItem(PLAYER_KEY)||'Gracz';}catch(e){}
   $('playerName').value=state.player;
+  profiles.ensureProfile(state.player);
   clock.setAttribute('tabindex','0');buildDial();showHub();
   // Funkcje diagnostyczne używane podczas sprawdzania aplikacji.
   window.__clockLogic={extras,newPuzzle,sessionTotal,canPlaySpecial,splitTime,expressTime,buildCalculation,buildWords,buildLife,buildPlan,format,minutesOf,state,currentMode,beginSession,check,finish,success,generateStory,rankedEntries,safeReadResults,bigRewards,miniRewards};
