@@ -148,6 +148,35 @@ function sample(world){
  return {expr,result,first,category};
 }
 // Pytania celowo mieszają wyniki, pierwszy ruch, poprawianie błędu i nawiasy.
+// Rzeczywisty pierwszy krok: najpierw nawiasy, potem mnożenie/dzielenie, potem +/−.
+function firstReduction(expr){
+ const bracket=expr.match(/\((\d+)\s*([+−×:])\s*(\d+)\)/);
+ if(bracket){
+  const n=calc(+bracket[1],bracket[2],+bracket[3]);
+  return {next:expr.replace(bracket[0],String(n)),first:bracket[1]+' '+bracket[2]+' '+bracket[3],value:n};
+ }
+ const token=/(\d+)\s*([+−×:])\s*(\d+)/g;
+ const matches=[...expr.matchAll(token)];
+ const mul=matches.find(m=>m[2]==='×'||m[2]===':');
+ const target=mul||matches[0];
+ if(!target)return null;
+ const n=calc(+target[1],target[2],+target[3]);
+ return {next:expr.slice(0,target.index)+String(n)+expr.slice(target.index+target[0].length),first:target[1]+' '+target[2]+' '+target[3],value:n};
+}
+function workStep(expr){
+ const step=firstReduction(expr);if(!step)return null;
+ const correct=step.next,distractors=new Set();
+ const value=step.value;
+ for(const delta of [-5,-3,-2,2,3,5,7]){
+  let altered=expr.includes('('+step.first+')')
+   ?expr.replace('('+step.first+')',String(value+delta))
+   :expr.replace(step.first,String(value+delta));
+  if(altered===expr&&correct.includes(String(value)))altered=correct.replace(String(value),String(value+delta));
+  if(altered!==expr&&altered!==correct)distractors.add(altered);
+ }
+ if(distractors.size<3)for(const d of [2,3,5,7])distractors.add(correct.replace(String(value),String(value+d)));
+ return {answer:correct,options:shuffle([correct,...[...distractors].filter(x=>x!==correct).slice(0,3)])};
+}
 function question(world,stage,d,forceType){
  const s=sample(world),types=['result','first','detect','step','brackets'];
  const stats=d.skillStats[s.category]||{first:0,second:0,failed:0};
@@ -182,10 +211,10 @@ function question(world,stage,d,forceType){
      answer=exprs[0];options=shuffle(exprs);kind='brackets';
    }else return question(world,stage,d,'step');
  }else if(type==='step'){
-   const n=s.result;
-   prompt='🔍 Wybierz poprawny wynik obliczenia:\n'+s.expr;
-   answer=String(n);
-   options=shuffle([...new Set([String(n),String(n+choice([2,3,5])),String(n-choice([2,3,5])),String(n+choice([6,7,9]))])].slice(0,4));
+   const step=workStep(s.expr);
+   if(!step)return question(world,stage,d,'result');
+   prompt='🛠️ Oblicz tylko PIERWSZY krok:\n'+s.expr+'\nJak będzie wyglądało całe działanie po tym kroku?';
+   answer=step.answer;options=step.options;
  }else{
    prompt='🧮 Oblicz zgodnie z kolejnością wykonywania działań:\n'+s.expr;
    answer=String(s.result);options=null;kind='result';
