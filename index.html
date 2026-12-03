@@ -1758,6 +1758,8 @@ body:not(.hub-view) #mathProfiles{display:none!important}
   });
   try{state.player=localStorage.getItem(PLAYER_KEY)||'Gracz';}catch(e){}
   $('playerName').value=state.player;
+  profiles.ensureProfile('Zuzia');
+  profiles.ensureProfile('Ola');
   profiles.ensureProfile(state.player);
   clock.setAttribute('tabindex','0');buildDial();showHub();
   // Funkcje diagnostyczne używane podczas sprawdzania aplikacji.
